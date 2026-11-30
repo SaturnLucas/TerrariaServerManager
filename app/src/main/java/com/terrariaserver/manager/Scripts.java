@@ -35,7 +35,7 @@ public final class Scripts {
                 "  done ) &",
                 "HB=$!",
                 "cd /root/terraria/" + code + "/Linux",
-                "mono --server --gc=sgen -O=all ./TerrariaServer.exe -config " + sd
+                "mono --server --gc=sgen -O=all ./TerrariaServer.exe -nogns -config " + sd
                         + "/serverconfig.txt 2>&1 | sed -u 's/\\x1b\\[[0-9;?]*[a-zA-Z]//g' | tee -a \"$LOG\"",
                 "kill $HB 2>/dev/null",
                 "rm -f \"$ALIVE\"");

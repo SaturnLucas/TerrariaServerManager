@@ -71,6 +71,7 @@ public class Profile {
         b.append("language=").append(Catalog.LANG_CODES[language]).append("\n");
         b.append("secure=").append(secure ? 1 : 0).append("\n");
         b.append("upnp=").append(upnp ? 1 : 0).append("\n");
+        b.append("gns=0\n");
         b.append("npcstream=").append(smoothNpc ? 60 : 0).append("\n");
         b.append("banlist=/ts/").append(id).append("/banlist.txt\n");
         for (String k : Catalog.JOURNEY_KEYS) {

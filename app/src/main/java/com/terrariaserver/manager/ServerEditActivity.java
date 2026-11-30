@@ -50,9 +50,9 @@ public class ServerEditActivity extends AppCompatActivity {
         section("Servidor");
         etName = text("Nome do servidor", p.name, InputType.TYPE_CLASS_TEXT);
         ddVersion = dropdown("Versão do Terraria", Catalog.VERSION_LABELS, p.version);
-        note("Use a MESMA versão do Terraria do seu celular para conseguir entrar. A 1.4.6 não funciona em celular "
-                + "(falta uma biblioteca que só existe para PC). Versão antiga não abre mundo criado por versão nova: "
-                + "ao trocar de versão, crie um mundo novo.");
+        note("Use a MESMA versão do Terraria do seu celular para conseguir entrar. No celular o servidor roda sem a "
+                + "biblioteca de crossplay (GNS), que só existe para PC: entrada por IP e porta continua normal. "
+                + "Versão antiga não abre mundo criado por versão nova: ao baixar de versão, crie um mundo novo.");
 
         section("Jogadores e rede");
         etMax = text("Máximo de jogadores (1 a 255)", String.valueOf(p.maxPlayers), InputType.TYPE_CLASS_NUMBER);
