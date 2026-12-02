@@ -424,7 +424,8 @@ public class ServerDetailActivity extends AppCompatActivity {
     }
 
     private void playitOn() {
-        String key = etPlayitKey.getText() == null ? "" : etPlayitKey.getText().toString().trim();
+        String key = Scripts.extractKey(etPlayitKey.getText() == null ? "" : etPlayitKey.getText().toString());
+        etPlayitKey.setText(key);
         if (key.isEmpty()) {
             Toast.makeText(this, "Cole a chave do agente (passo 1)", Toast.LENGTH_LONG).show();
             return;

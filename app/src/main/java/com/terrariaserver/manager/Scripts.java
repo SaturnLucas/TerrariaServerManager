@@ -102,9 +102,30 @@ public final class Scripts {
                 "");
     }
 
+    /** Aceita a chave pura ou o comando "docker run ... -e SECRET_KEY=xxx ..." colado do site do playit. */
+    public static String extractKey(String raw) {
+        String t = raw == null ? "" : raw.trim();
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("SECRET_KEY=[\"']?([A-Za-z0-9_-]+)").matcher(t);
+        if (m.find()) {
+            return m.group(1);
+        }
+        m = java.util.regex.Pattern.compile("--secret[= ][\"']?([A-Za-z0-9_-]+)").matcher(t);
+        if (m.find()) {
+            return m.group(1);
+        }
+        String best = "";
+        for (String tok : t.split("[\\s\"']+")) {
+            if (tok.matches("[A-Za-z0-9_-]{16,}") && tok.length() > best.length()) {
+                best = tok;
+            }
+        }
+        return best.isEmpty() ? t.replaceAll("[^A-Za-z0-9_-]", "") : best;
+    }
+
     /** Liga o agente playit.gg (tunel publico) dentro do Debian; log em Armazenamento/TerrariaServer/playit.log. */
     public static String playitStart(String key) {
-        String safe = key.replaceAll("[^A-Za-z0-9_-]", "");
+        String safe = extractKey(key);
         String run = String.join("\n",
                 "#!/bin/bash",
                 "cd /root/playit",
