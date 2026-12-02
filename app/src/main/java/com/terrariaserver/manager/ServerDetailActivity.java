@@ -50,7 +50,8 @@ public class ServerDetailActivity extends AppCompatActivity {
 
     private Profile p;
     private TextView tvStatus, tvLog, tvAddress, tvSummary, tvName, tvStep, tvWorld;
-    private TextInputEditText etCmd;
+    private TextInputEditText etCmd, etPlayitKey, etPlayitAddr;
+    private TextView tvNet;
     private boolean active = false;
 
     private final Runnable ticker = new Runnable() {
@@ -62,6 +63,7 @@ public class ServerDetailActivity extends AppCompatActivity {
             checkStatus();
             readLog();
             refreshWorld();
+            readPlayitLog();
             ui.postDelayed(this, 3000);
         }
     };
@@ -138,6 +140,30 @@ public class ServerDetailActivity extends AppCompatActivity {
             lp.rightMargin = dp(8);
             quick.addView(b, lp);
         }
+
+        etPlayitKey = findViewById(R.id.etPlayitKey);
+        etPlayitAddr = findViewById(R.id.etPlayitAddr);
+        tvNet = findViewById(R.id.tvNet);
+        etPlayitKey.setText(getSharedPreferences("prefs", MODE_PRIVATE).getString("playit_key", ""));
+        etPlayitAddr.setText(getSharedPreferences("prefs", MODE_PRIVATE).getString("playit_addr", ""));
+        findViewById(R.id.btnPlayitSite).setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW,
+                Uri.parse("https://playit.gg/account/setup/wizard/new-account/docker/docker-name"))));
+        findViewById(R.id.btnPlayitOn).setOnClickListener(v -> playitOn());
+        findViewById(R.id.btnPlayitOff).setOnClickListener(v -> {
+            if (ready()) {
+                TermuxBridge.run(this, Scripts.playitStop(), false);
+                Toast.makeText(this, "Acesso de fora desligado", Toast.LENGTH_SHORT).show();
+            }
+        });
+        findViewById(R.id.btnPlayitCopy).setOnClickListener(v -> {
+            String a = etPlayitAddr.getText() == null ? "" : etPlayitAddr.getText().toString().trim();
+            getSharedPreferences("prefs", MODE_PRIVATE).edit().putString("playit_addr", a).apply();
+            if (a.isEmpty()) {
+                Toast.makeText(this, "Cole o endereço do túnel primeiro", Toast.LENGTH_SHORT).show();
+            } else {
+                copy("Endereço", a);
+            }
+        });
 
         tvLog.setOnClickListener(v -> askStorage());
     }
@@ -395,6 +421,56 @@ public class ServerDetailActivity extends AppCompatActivity {
                     startServer();
                 }));
         dlg.show();
+    }
+
+    private void playitOn() {
+        String key = etPlayitKey.getText() == null ? "" : etPlayitKey.getText().toString().trim();
+        if (key.isEmpty()) {
+            Toast.makeText(this, "Cole a chave do agente (passo 1)", Toast.LENGTH_LONG).show();
+            return;
+        }
+        getSharedPreferences("prefs", MODE_PRIVATE).edit().putString("playit_key", key)
+                .putString("playit_addr", etPlayitAddr.getText() == null ? ""
+                        : etPlayitAddr.getText().toString().trim()).apply();
+        if (!ready()) {
+            return;
+        }
+        if (!hasStorage()) {
+            askStorage();
+            return;
+        }
+        TermuxBridge.run(this, Scripts.playitStart(key), false);
+        Toast.makeText(this, "Ligando o acesso de fora... veja o texto abaixo do botão", Toast.LENGTH_LONG).show();
+    }
+
+    private void readPlayitLog() {
+        if (!hasStorage()) {
+            return;
+        }
+        final File f = new File("/storage/emulated/0/TerrariaServer/playit.log");
+        io.execute(() -> {
+            String t = "";
+            try {
+                if (f.exists()) {
+                    try (RandomAccessFile r = new RandomAccessFile(f, "r")) {
+                        long len = r.length();
+                        long start = Math.max(0, len - 1500);
+                        r.seek(start);
+                        byte[] b = new byte[(int) (len - start)];
+                        r.readFully(b);
+                        String[] lines = new String(b, "UTF-8").replace("\r", "\n").split("\n");
+                        StringBuilder sb = new StringBuilder();
+                        for (int i = Math.max(0, lines.length - 6); i < lines.length; i++) {
+                            sb.append(lines[i]).append("\n");
+                        }
+                        t = sb.toString().trim();
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+            final String fin = t;
+            ui.post(() -> tvNet.setText(fin));
+        });
     }
 
     // ---------- Status e console ----------

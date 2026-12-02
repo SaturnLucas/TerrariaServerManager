@@ -102,6 +102,52 @@ public final class Scripts {
                 "");
     }
 
+    /** Liga o agente playit.gg (tunel publico) dentro do Debian; log em Armazenamento/TerrariaServer/playit.log. */
+    public static String playitStart(String key) {
+        String safe = key.replaceAll("[^A-Za-z0-9_-]", "");
+        String run = String.join("\n",
+                "#!/bin/bash",
+                "cd /root/playit",
+                "./playit --secret=\"" + safe + "\" --platform-docker 2>&1 | tee -a /ts/playit.log");
+        String inner = String.join("\n",
+                "set -e",
+                "mkdir -p /root/playit && cd /root/playit",
+                "if ! command -v curl >/dev/null 2>&1; then apt-get update -qq >/dev/null || true; apt-get install -y -qq curl ca-certificates >/dev/null; fi",
+                "if [ ! -x ./playit ]; then",
+                "  echo '>> [playit] Baixando o agente oficial...'",
+                "  curl -fsSL -o playit https://github.com/playit-cloud/playit-agent/releases/latest/download/playit-linux-aarch64",
+                "  chmod +x playit",
+                "fi",
+                "cat > /root/playit/run.sh <<'TS_PLAYIT_EOF'",
+                run,
+                "TS_PLAYIT_EOF",
+                "chmod +x /root/playit/run.sh");
+        return String.join("\n",
+                "SHARED=/storage/emulated/0/TerrariaServer",
+                "mkdir -p \"$SHARED\" 2>/dev/null",
+                "if [ ! -w \"$SHARED\" ]; then exit 1; fi",
+                ": > \"$SHARED/playit.log\"",
+                "exec >> \"$SHARED/playit.log\" 2>&1",
+                "BIND=\"--bind $SHARED:/ts\"",
+                "echo '>> [playit] Preparando...'",
+                "termux-wake-lock 2>/dev/null || true",
+                "if ! { command -v proot-distro && command -v tmux; } >/dev/null 2>&1; then",
+                "  pkg update -y >/dev/null 2>&1",
+                "  pkg install -y proot-distro tmux curl >/dev/null 2>&1",
+                "fi",
+                "proot-distro login debian -- true >/dev/null 2>&1 || proot-distro install debian >/dev/null 2>&1",
+                runInner(inner),
+                "tmux kill-session -t ts-playit 2>/dev/null || true",
+                "tmux new-session -d -s ts-playit \"proot-distro login debian $BIND -- bash /root/playit/run.sh\" \\; set-option -t ts-playit remain-on-exit on",
+                "sleep 2",
+                "echo '>> [playit] Agente iniciado. Se aparecer erro de chave, gere a chave de novo no site.'",
+                "");
+    }
+
+    public static String playitStop() {
+        return "tmux kill-session -t ts-playit 2>/dev/null || true\n";
+    }
+
     private static String sendKeys(Profile p, String cmd) {
         String safe = cmd.replace("'", "'\\''");
         String n = "ts-" + p.id;
